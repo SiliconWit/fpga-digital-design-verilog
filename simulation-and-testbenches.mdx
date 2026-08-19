@@ -320,6 +320,22 @@ Three details that matter more than they look:
 
 ### Checking a sequential design
 
+To test a sequential design, we first need the module itself. Here is a simple 4-bit counter that advances on every rising clock edge and wraps at 15:
+
+```verilog title="counter_4bit.v"
+module counter_4bit (
+    input  wire clk,
+    input  wire reset,
+    output reg  [3:0] count
+);  
+    always @(posedge clk or posedge reset) begin
+        if (reset)
+            count <= 4'b0000;
+        else
+            count <= count + 1;
+    end
+endmodule
+``` 
 For the counter, the property worth testing is that it advances by exactly one per clock edge and wraps cleanly:
 
 ```verilog title="counter_4bit_tb.v"

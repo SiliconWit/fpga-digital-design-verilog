@@ -57,7 +57,7 @@ By the end of this lesson, you will be able to:
 
 No hardware is needed. You will not need an FPGA board until Lesson 4.
 
-### Installing the Tools
+### Installing the Tools (iverilog and GTKWave)
 
 <Tabs>
 <TabItem label="Ubuntu / Debian">
@@ -103,7 +103,7 @@ iverilog -V
 gtkwave --version
 ```
 
-## Why a Hardware Description Language
+## Why a Hardware Description Language (HDL)
 
 <InArticleAd />
 
@@ -167,7 +167,7 @@ endmodule
 | :--- | :--- |
 | 1 | The module name must be unique and must not clash with a Verilog keyword |
 | 2 | Ports are how the module connects to the outside world |
-| 3 | Port directions are declared inside the module |
+| 3 | Port directions are declared inside the module or in the port list |
 | 4 | Every module closes with `endmodule` |
 | 5 | Comments use `//` for one line, `/* */` for several |
 
@@ -249,7 +249,7 @@ This style is closest to a schematic, which makes it good for learning and tedio
 ### Dataflow Modelling
 
 You write the output as a function of the inputs and let the tool choose the gates. The keyword is `assign`, and the operators are the ones you would expect: `&` for AND, `|` for OR, `~` for NOT, `^` for XOR.
-
+`assign` statements represent continuous physical connections.
 ```verilog title="Syntax"
 assign output = function_of_inputs;
 ```
@@ -368,7 +368,9 @@ module adder4 (
 endmodule
 ```
 
-Two things to notice. First, `[3:0]` declares a four-bit bus, and `a[0]` picks one bit out of it. Second, the instantiations use **named port connection** (`.a(a[0])`) rather than relying on position. Named connections are longer to type and save you from a whole category of silent wiring mistakes. Use them.
+Two things to notice. First, `[3:0]` declares a four-bit bus, and `a[0]` picks one bit out of it. When declaring vectors, writing `[3:0]` means "bits 3 (MSB) down to 0 (LSB)".
+
+Second, the instantiations use **named port connection** (`.a(a[0])`) rather than relying on position. Named connections are longer to type and save you from a whole category of silent wiring mistakes. Use them.
 
 You could also have written the entire adder as `assign {cout, sum} = a + b + cin;` and the tool would build you something better optimised. The point of doing it the long way once is that you now know what `+` actually costs: four gate delays stacked end to end, which is exactly why wide ripple-carry adders are slow.
 
@@ -411,7 +413,7 @@ Note also that `count` overflows silently from `4'b1111` back to `4'b0000`. Four
 
 This is the single most common beginner bug in Verilog, and it is worth learning as a rule before you understand the theory.
 
-**The rule:** use `=` in combinational `always` blocks, use `<=` in clocked `always` blocks.
+**The rule:** use `=` in combinational `always` blocks, use `<=` in clocked `always` blocks. While it's technically legal to mix them, it is almost always wrong. The only exception is a combinational block that drives a registered output, which is rare. Pick one operator for each kind of block and stick to it.
 
 That is it. Follow it and you will avoid the problem entirely. Here is why it exists.
 
