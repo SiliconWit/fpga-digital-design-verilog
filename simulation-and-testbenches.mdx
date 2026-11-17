@@ -314,7 +314,7 @@ That is the shape to reach for. Every case tested, one line of verdict, and on f
 
 Three details that matter more than they look:
 
-- **`!==` rather than `!=`.** The four-state comparison also catches `x` (unknown) and `z` (high impedance). Plain `!=` returns `x` when either side is unknown, and `x` is not true, so the `else` branch runs and your test reports success on a completely undriven output. Use `!==` in testbenches.
+- **`!==` rather than `!=`.** The four-state comparison also catches `x` (unknown) and `z` (high impedance). Plain `!=` returns `x` when either side is unknown, and `x` is not true, so the `if` never fires, no error is counted, and your test reports success on a completely undriven output. Use `!==` in testbenches.
 - **The reference is independent.** `expected = i + j` uses the simulator's own arithmetic, not your adder. A reference model that shares logic with the design shares its bugs.
 - **`#5` before checking.** Combinational output needs simulation time to settle after inputs change. Check too early and you read the previous value.
 

@@ -21,6 +21,8 @@ import { Card, CardGrid, Badge, Steps, LinkButton, FileTree } from '@astrojs/sta
   contributors={frontmatter.contributors}
 />
 
+
+
 import FpgaDigitalDesignVerilogComments from '../../../../components/fpga-digital-design-verilog/FpgaDigitalDesignVerilogComments.astro';
 
 You have written code for an STM32 or an ESP32 without ever seeing the thing that executes it. A CPU is the last piece of an embedded system that still feels like magic, and it stops feeling that way the moment you have wired one together yourself. Every part you need, you have already built. #verilog #fpga #cpu
@@ -39,6 +41,7 @@ By the end of this lesson, you will be able to:
 
 <InArticleAd />
 
+
 <Card title="An 8-bit CPU running a real program" icon="star">
   A processor with eight registers and six instructions: load immediate, add, subtract, jump, branch if not zero, and halt. Then a hand-assembled program that loops five times adding three each pass, which you will watch produce 15 and stop.
 </Card>
@@ -48,6 +51,7 @@ Nothing here is new. The register file is memory from Lesson 6, the ALU is the a
 ## Designing a Tiny Instruction Set
 
 <InArticleAd />
+
 
 Start from the instructions, because they determine the hardware. Resist adding any you do not need: every opcode costs decode logic, and the point here is to understand the machine, not to compete with ARM.
 
@@ -93,6 +97,7 @@ That is why fixed-width encoding is worth the wasted bits. A variable-length for
 
 <InArticleAd />
 
+
 The datapath is everything that holds or moves values. The control FSM in the next section decides when.
 
 ```mermaid
@@ -121,6 +126,7 @@ Note that `regs` here is written as a plain array indexed by `rd` and `rs`. On a
 ## The Control FSM: Fetch, Decode, Execute
 
 <InArticleAd />
+
 
 This is where Lesson 3 pays off. The CPU is a three-state machine, and every instruction walks the same loop.
 
@@ -205,7 +211,7 @@ endmodule
 
 Several design decisions are visible in there.
 
-**Why a separate decode state?** With instruction memory read synchronously, `ir` is only valid the cycle *after* `S_FETCH`. Executing immediately would decode whatever `ir` held from the previous instruction. This is the block RAM read latency from Lesson 6, appearing exactly where you were warned it would.
+**Why a separate decode state?** `ir <= imem[pc]` is the registered memory read from Lesson 6, so `ir` holds the new instruction from the cycle *after* `S_FETCH`. That is already true in `S_DECODE`, so this small design would also run with execute directly after fetch. The decode cycle is kept as the classic fetch, decode, execute loop, and it is where a larger instruction set would register its decoded control signals. Question 3 below returns to it.
 
 **Why does `pc` advance in execute, not fetch?** Because a branch has to be able to override it. If fetch incremented `pc` unconditionally, `BNZ` would have to undo that, and the two writers would fight. One writer, one place, in the state that knows the answer.
 
@@ -218,6 +224,7 @@ Three cycles per instruction is not fast. A real core overlaps them in a pipelin
 ## Writing and Loading a Program
 
 <InArticleAd />
+
 
 Now write software for hardware you designed. The program computes five times three by repeated addition:
 
@@ -288,7 +295,7 @@ end
 
 ```text title="Simulation output"
 halted after 61 cycles at pc=7
-r0 = 15 (expected 15: five iterations of +3)  PASS
+r0 = 15 (expected 15)
 ```
 
 Sixty-one cycles for twenty instructions executed, at three cycles each plus reset overhead. Your processor ran your program and got the right answer.
@@ -296,7 +303,7 @@ Sixty-one cycles for twenty instructions executed, at three cycles each plus res
 You will also see a harmless warning, because the program is shorter than the memory:
 
 ```text title="Expected warning"
-WARNING: $readmemh(program.hex): Not enough words in the file for the requested range [0:63].
+WARNING: mini_cpu.v:33: $readmemh(program.hex): Not enough words in the file for the requested range [0:63].
 ```
 
 Note also the watchdog in that testbench, `cycles < 500`. A CPU with a branch bug loops forever, and a bounded testbench fails in a second rather than hanging your terminal. Always bound a test that waits on a condition the design under test controls.
@@ -308,6 +315,7 @@ A CPU you built yourself is the perfect thing to make observable. Bring the prog
 ## Application Questions and Solutions
 
 <InArticleAd />
+
 
 ### Question 1: The program counter never advances
 
@@ -322,7 +330,7 @@ After loading a program, the CPU sits with the program counter stuck at zero. Wh
 
 2. **Confirm the clock and reset.** Verify the core is actually clocked and that reset is released. A held reset looks exactly like a stuck PC. ✅
 
-3. **Check the program actually loaded.** If `$readmemh` could not find the file, `imem` is all `x`, the opcode is `x`, no `case` branch matches, and with a `default` that does nothing the machine sits still. The simulator prints a warning about the missing file, which is easy to scroll past. ✅
+3. **Check the program actually loaded.** If `$readmemh` could not find the file, `imem` is all `x`, the opcode is `x`, and no named `case` branch matches. In a design whose `default` does nothing the machine sits still; in this one the `default` branch walks `pc` through the empty memory and nothing useful happens. The simulator prints one error line about the missing file, which is easy to scroll past. ✅
 
 4. **Trace one cycle in simulation** with a waveform, watching the state, the PC enable, and the instruction fetched, until the first increment happens. ✅
 
@@ -360,9 +368,9 @@ The design takes three cycles for every instruction. A colleague suggests mergin
 
 <Steps>
 
-1. **Identify why decode exists.** Instruction memory has a registered read, so the fetched word is not available until the cycle after the address is presented. Merging the states would decode stale data. ✅
+1. **Identify what decode does here.** `ir <= imem[pc]` is the registered read, so `ir` already holds the new instruction in the cycle after fetch. In this design `S_DECODE` only waits, so nothing breaks: going from fetch straight to execute still ends with 15 in `r0`, in 41 cycles instead of 61. ✅
 
-2. **Note the one case where it would work.** If instruction memory were combinational, using distributed LUT RAM instead of block RAM, `ir` would be valid immediately and two cycles would be enough. That trades memory efficiency for a cycle, and only works while the program is small. ✅
+2. **Note the case where the wait is needed.** If the instruction memory were a block RAM with its own output register, and `ir` were loaded from that output, the word would arrive one cycle later, and executing without the wait would use the previous instruction. That is the read latency from Lesson 6. ✅
 
 3. **Understand the real answer: pipelining.** Rather than making each instruction shorter, overlap them, so while one executes the next is decoding and a third is being fetched. Throughput approaches one instruction per cycle without any single instruction getting faster. ✅
 
@@ -376,6 +384,7 @@ The design takes three cycles for every instruction. A colleague suggests mergin
 
 <InArticleAd />
 
+
 | Concept | Key Takeaway |
 |---------|--------------|
 | Instruction set first | The instructions determine the hardware, so design them before any Verilog |
@@ -383,13 +392,13 @@ The design takes three cycles for every instruction. A colleague suggests mergin
 | Fixed-width encoding | Field extraction becomes pure wiring, with no decode logic at all |
 | Datapath | PC, instruction memory, register file, ALU. All built in earlier lessons |
 | Register file | Needs two combinational reads, so it maps to LUT RAM, not block RAM |
-| Why decode exists | Registered memory read means `ir` is valid a cycle after fetch |
+| Why decode exists | `ir` is valid one cycle after fetch. The decode cycle is a placeholder this small design could drop |
 | One writer per register | `pc` is set only in execute, so branches can override cleanly |
 | Halt as a trap state | No exit except reset. Gives a testbench a clean thing to wait on |
 | `default` branches | An unknown opcode advances rather than hanging |
 | Bound your testbench | A branch bug loops forever. A cycle limit fails in a second instead |
 | Unsigned wrap | 0 minus 1 is 255, not negative one. Comparisons are not integer comparisons |
-| Going faster | Pipelining overlaps instructions. Merging fetch and decode just reads stale data |
+| Going faster | Dropping the decode cycle saves a third. Pipelining overlaps instructions and saves far more |
 
 You have built a processor. The remaining question is not how to build a bigger one, but when a processor is the wrong answer, which is exactly what the next lesson is about.
 
@@ -398,6 +407,8 @@ In [Lesson 8: FPGA and MCU Co-design](/education/fpga-digital-design-verilog/fpg
 :::
 
 <FpgaDigitalDesignVerilogComments />
+
+
 
 <InArticleAd />
 <TawkWidget />

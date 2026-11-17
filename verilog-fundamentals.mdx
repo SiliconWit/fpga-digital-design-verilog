@@ -516,7 +516,7 @@ Icarus Verilog compiles your design, `vvp` runs it, and GTKWave shows you the re
 
 ```bash title="Compile, run, and view"
 # Compile the design and its testbench into a simulation binary
-iverilog -o counter_4bit_tb.vvp counter_4bit_tb.v
+iverilog -o counter_4bit_tb.vvp counter_4bit_tb.v counter_4bit.v
 
 # Run the simulation
 vvp counter_4bit_tb.vvp

@@ -21,6 +21,8 @@ import { Card, CardGrid, Badge, Steps, LinkButton, FileTree } from '@astrojs/sta
   contributors={frontmatter.contributors}
 />
 
+
+
 import FpgaDigitalDesignVerilogComments from '../../../../components/fpga-digital-design-verilog/FpgaDigitalDesignVerilogComments.astro';
 
 Every design so far has run on one clock, where everything is predictable. Real systems are not like that. An ADC has its own oscillator, a camera sends pixels on its own clock, a UART arrives at whatever rate the other end chose. The moment two unrelated clocks meet, a whole class of intermittent, unreproducible bug becomes available to you, and this lesson is about not writing it. #verilog #fpga #cdc
@@ -39,6 +41,7 @@ By the end of this lesson, you will be able to:
 
 <InArticleAd />
 
+
 <Card title="Two FIFOs and a synchroniser" icon="star">
   A synchronous FIFO first, to get the pointer and flag logic right on one clock. Then the two-flop synchroniser for single-bit signals. Then the real thing: a dual-clock FIFO with Gray-coded pointers, tested with a 100 MHz writer feeding a 27 MHz reader.
 </Card>
@@ -46,6 +49,7 @@ By the end of this lesson, you will be able to:
 ## Inferring Block RAM
 
 <InArticleAd />
+
 
 Lesson 4 mentioned that FPGAs contain dedicated block RAM. You do not instantiate it explicitly. You write Verilog that looks like a memory, and the synthesis tool recognises the pattern and maps it.
 
@@ -81,6 +85,7 @@ The practical consequences:
 ## Building a Synchronous FIFO
 
 <InArticleAd />
+
 
 A FIFO is memory plus two pointers and two flags. On a single clock it is straightforward, and getting it right here is worth doing before adding the complication of a second clock.
 
@@ -148,6 +153,7 @@ The overflow test matters more than it looks. A FIFO that silently accepts a wri
 
 <InArticleAd />
 
+
 Here is the physical fact underneath everything in the rest of this lesson.
 
 A flip-flop captures its input on a clock edge, but only reliably if the input has been stable for a short period before the edge (**setup time**) and stays stable briefly after it (**hold time**). Those windows are a few hundred picoseconds on a modern FPGA.
@@ -176,6 +182,7 @@ You cannot prevent metastability. Asynchronous inputs exist. What you can do is 
 ## The Two-Flip-Flop Synchroniser
 
 <InArticleAd />
+
 
 The standard fix for a single-bit signal crossing domains:
 
@@ -207,6 +214,7 @@ For a bus you need either a FIFO, or Gray coding so that only one bit ever chang
 ## Crossing a Bus: The Dual-Clock FIFO
 
 <InArticleAd />
+
 
 This is the workhorse. Data goes into memory in the write domain and comes out in the read domain, and the only things that cross are the two pointers, Gray coded so each is safe to synchronise.
 
@@ -350,6 +358,7 @@ Clock-domain bugs are intermittent, so reproduce them on purpose before trusting
 
 <InArticleAd />
 
+
 ### Question 1: The bug that only appears in hardware
 
 A data path passes a multi-bit counter value from a fast clock to a slow one using a two-flip-flop synchroniser on each bit. It works most of the time but occasionally reads a wildly wrong value. Why?
@@ -427,6 +436,7 @@ A single-bit `enable` from a slow control domain needs to reach a fast datapath 
 
 <InArticleAd />
 
+
 | Concept | Key Takeaway |
 |---------|--------------|
 | Block RAM inference | Use a registered read, `dout <= mem[addr]`, inside a clocked block |
@@ -449,6 +459,8 @@ In [Lesson 7: Building a Mini CPU](/education/fpga-digital-design-verilog/buildi
 :::
 
 <FpgaDigitalDesignVerilogComments />
+
+
 
 <InArticleAd />
 <TawkWidget />

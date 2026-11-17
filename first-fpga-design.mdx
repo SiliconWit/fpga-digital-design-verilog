@@ -205,6 +205,7 @@ yosys -p "read_verilog top.v blink.v debouncer.v press_counter.v; \
 nextpnr-himbaechel --json top.json \
     --write top_pnr.json \
     --device GW1NR-LV9QN88PC6/I5 \
+    --freq 27 \
     --vopt family=GW1N-9C \
     --vopt cst=tangnano9k.cst
 
@@ -224,7 +225,7 @@ yosys -p "read_verilog top.v blink.v debouncer.v press_counter.v; \
           synth_ice40 -top top -json top.json"
 
 # 2. Place and route
-nextpnr-ice40 --up5k --package sg48 \
+nextpnr-ice40 --up5k --package sg48 --freq 12 \
     --pcf board.pcf \
     --json top.json \
     --asc top.asc
@@ -273,15 +274,15 @@ IO_PORT "btn" IO_TYPE=LVCMOS18 PULL_MODE=UP;
 <TabItem label="iCE40 (.pcf)">
 
 ```text title="board.pcf"
-# 12 MHz on-board oscillator
+# iCEBreaker: 12 MHz on-board oscillator
 set_io clk      35
 
-# LEDs
-set_io led[0]   39
-set_io led[1]   40
+# LEDs (red and green, active low)
+set_io led[0]   11
+set_io led[1]   37
 
-# Button
-set_io btn      41
+# User button (active low)
+set_io btn      10
 ```
 
 </TabItem>
@@ -427,6 +428,34 @@ endmodule
 per press. That one-cycle pulse from a level change is an idiom you will use constantly, and it is
 worth recognising on sight.
 
+The build commands also name `top.v`. It is the one file that knows about the board: it makes a short power-on reset, inverts the active-low button, and inverts the active-low LEDs.
+
+```verilog title="top.v"
+module top (
+    input  wire       clk,
+    input  wire       btn,     // active low on the board
+    output wire [1:0] led      // active low on the board
+);
+    // Power-on reset: hold rst high for the first 16 clock cycles
+    reg [4:0] por = 0;
+    wire      rst = !por[4];
+
+    always @(posedge clk)
+        if (!por[4]) por <= por + 1;
+
+    wire       blink_led;
+    wire [3:0] presses;
+
+    blink         bl (.clk(clk), .rst(rst), .led(blink_led));
+    press_counter pc (.clk(clk), .rst(rst), .btn(~btn), .count(presses));
+
+    assign led[0] = ~blink_led;     // inverted: the LEDs light on 0
+    assign led[1] = ~presses[0];    // changes on every press
+endmodule
+```
+
+Both FPGA families used here load the initial value of `por` from the bitstream, so `rst` is high for the first 16 clock cycles after configuration and low from then on. On an iCE40 board with a 12 MHz clock, override the parameters when you instantiate the modules (`HALF_PERIOD` of 6_000_000 and `STABLE_TICKS` of 120_000) to keep the same half second and 10 ms.
+
 ### Verify before you flash
 
 Shrink the parameters and the whole thing simulates in milliseconds:
@@ -489,7 +518,7 @@ critical path:
   indexing a large array with a computed index, produces more logic than it looks like.
 
 The unhelpful truth is that a design can pass timing and still fail on the board if you lied to the
-tool about the clock. The constraints file declares the clock frequency, and if the real oscillator
+tool about the clock. The `--freq` option on the nextpnr command line declares the clock frequency in MHz, and if the real oscillator
 is faster than you declared, the report is meaningless.
 
 :::tip[Instrument it]

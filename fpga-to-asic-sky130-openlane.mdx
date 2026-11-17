@@ -121,7 +121,7 @@ The final output is a **GDSII** file, the industry-standard binary format descri
 
 ### A note on names, because this changed recently
 
-The flow most tutorials call **OpenLane** was developed at Efabless. Efabless closed at the end of February 2025, and the FOSSi Foundation released **LibreLane** in August 2025 as its successor: a ground-up reimplementation whose default "Classic" flow reproduces OpenLane closely and accepts the same configuration files.
+The flow most tutorials call **OpenLane** was developed at Efabless. Efabless closed at the end of February 2025, and the FOSSi Foundation released **LibreLane** in August 2025 as its successor: a community-maintained continuation of OpenLane 2 whose default "Classic" flow reproduces OpenLane closely and accepts the same configuration files.
 
 So if you find a tutorial that says `pip install openlane`, it is not wrong so much as superseded. Use `librelane`, and expect your `config.json` to work unchanged. Command names and flags track the OpenLane 2 design closely, but check `--help` against the version you install rather than trusting any tutorial, including this one.
 
@@ -254,7 +254,7 @@ What each line does:
 | `CLOCK_PORT` | Which port is the clock. Without this, timing analysis has nothing to constrain |
 | `CLOCK_PERIOD` | Target period in nanoseconds. 10.0 asks for 100 MHz |
 | `DIE_AREA` | The die rectangle in microns. 100 by 100 is generous for a counter |
-| `FP_CORE_UTIL` | Target percentage of the core filled with cells |
+| `FP_CORE_UTIL` | Target percentage of the core filled with cells. Used only with relative sizing, so it is ignored while `FP_SIZING` is `absolute` and `DIE_AREA` is given |
 | `PL_TARGET_DENSITY` | How tightly placement packs cells. Lower leaves room for routing |
 
 Utilisation and density are the two you will actually tune. Pack too tightly and routing fails; pack too loosely and you waste area.
@@ -262,13 +262,13 @@ Utilisation and density are the two you will actually tune. Pack too tightly and
 ### Run it
 
 ```bash title="Run the flow"
-python3 -m librelane --dockerized --run-tag first_run .
+python3 -m librelane --dockerized --run-tag first_run config.json
 ```
 
 The flow synthesises, floorplans, places, builds the clock tree, routes, runs signoff, and writes a GDSII. Expect 5 to 10 minutes for a design this size. Results land under `runs/first_run/`, with the layout at:
 
 ```text title="Where the GDSII appears"
-runs/first_run/results/final/gds/counter_4bit.gds
+runs/first_run/final/gds/counter_4bit.gds
 ```
 ## Image of the counter layout
 ![counter layout](./Images/counter.png)
@@ -288,17 +288,17 @@ Look for three things, in this order:
 
 - **Did signoff pass?** A non-zero DRC or LVS count means the layout is not manufacturable, regardless of how good it looks.
 - **Worst negative slack.** Zero or positive means timing is met at your requested clock period. Negative means the design does not run that fast, and the number tells you by how much.
-- **Area and cell count.** For a 4-bit counter, expect a few dozen cells. If you see thousands, something in your RTL inferred far more logic than you intended, and that is worth chasing.
+- **Area and cell count.** For a 4-bit counter, expect a few dozen logic cells (the flow also adds filler, tap and decoupling cells, which it counts separately). If you see thousands, something in your RTL inferred far more logic than you intended, and that is worth chasing.
 
 ### Opening the layout
 
 **KLayout** is the usual free viewer:
 
 ```bash title="View the layout"
-klayout runs/first_run/results/final/gds/counter_4bit.gds
+klayout runs/first_run/final/gds/counter_4bit.gds
 ```
 
-What you are looking at, roughly from the outside in: a ring of input and output pads around the edge, horizontal rows of standard cells filling the core, thick metal power straps crossing over them, and a dense mesh of thinner signal routing above that. Toggle layers on and off to see them separately, because everything at once is unreadable.
+What you are looking at, roughly from the outside in: input and output pins on the edge of the die (a small block like this has no pad ring), horizontal rows of standard cells filling the core, thick metal power straps crossing over them, and a dense mesh of thinner signal routing above that. Toggle layers on and off to see them separately, because everything at once is unreadable.
 
 Find the four flip-flops holding `count`. They are the largest cells in the design, and seeing four of them is a satisfying confirmation that your `always @(posedge clk)` block became exactly what you expected.
 

@@ -261,9 +261,9 @@ An FPGA has no notion of seconds, only clock edges. If the board gives you a 27 
 
 ```verilog title="traffic_light.v"
 module traffic_light #(
-    parameter integer RED_TICKS    = 50_000_000,
-    parameter integer YELLOW_TICKS = 20_000_000,
-    parameter integer GREEN_TICKS  = 50_000_000
+    parameter integer RED_TICKS    = 135_000_000,   // 5 s at 27 MHz
+    parameter integer YELLOW_TICKS = 54_000_000,    // 2 s
+    parameter integer GREEN_TICKS  = 135_000_000    // 5 s
 ) (
     input  wire clk,
     input  wire rst,
@@ -327,7 +327,7 @@ endmodule
 
 The line that carries the whole design is `ticks <= 0` on a state change. Each state then measures **elapsed** time from when it was entered, rather than waiting for the counter to reach some absolute value. The next section shows what happens without it.
 
-Parameters also make the design testable. Simulating 50 million clock cycles is unpleasant; overriding the parameters to 50 makes the same logic verifiable in milliseconds:
+Parameters also make the design testable. Simulating 135 million clock cycles is unpleasant; overriding the parameters to 50 makes the same logic verifiable in milliseconds:
 
 ```verilog title="Overriding parameters when instantiating"
 traffic_light #(.RED_TICKS(50), .GREEN_TICKS(30), .YELLOW_TICKS(20)) dut (
@@ -393,6 +393,11 @@ ok    100 held 50 cycles
 ok    001 held 30 cycles
 ok    010 held 20 cycles
 ok    100 held 50 cycles
+ok    001 held 30 cycles
+ok    010 held 20 cycles
+ok    100 held 50 cycles
+ok    001 held 30 cycles
+ok    010 held 20 cycles
 PASS  all state durations correct
 ```
 

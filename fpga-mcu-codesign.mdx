@@ -21,6 +21,8 @@ import { Card, CardGrid, Badge, Steps, LinkButton, FileTree } from '@astrojs/sta
   contributors={frontmatter.contributors}
 />
 
+
+
 import FpgaDigitalDesignVerilogComments from '../../../../components/fpga-digital-design-verilog/FpgaDigitalDesignVerilogComments.astro';
 
 Having built a CPU, you now know something uncomfortable: the processor you spent a lesson on is worse than the one you can buy for two dollars. That is not a failure, it is the point. An FPGA earns its place doing what a microcontroller cannot, and the skill worth having is knowing where that line falls. #fpga #mcu #codesign
@@ -39,6 +41,7 @@ By the end of this lesson, you will be able to:
 
 <InArticleAd />
 
+
 <Card title="An SPI register interface, and the reasoning behind the split" icon="star">
   A worked partition of a motor-control system, then the FPGA side of an SPI slave that exposes a small bank of registers, so a microcontroller can configure the hardware and read results back. Plus the honest test for whether you needed an FPGA in the first place.
 </Card>
@@ -46,6 +49,7 @@ By the end of this lesson, you will be able to:
 ## FPGA versus MCU versus DSP
 
 <InArticleAd />
+
 
 The three are not competitors so much as answers to different questions. What separates them is how they spend time.
 
@@ -94,6 +98,7 @@ The heuristic engineers actually use, stated plainly: **start with a microcontro
 
 <InArticleAd />
 
+
 There is a third option between "FPGA" and "FPGA plus MCU": put the processor *inside* the FPGA.
 
 A **soft core** is a CPU described in Verilog and synthesised into the fabric, exactly like the mini CPU you built last lesson, only competently. Real ones are readily available: **PicoRV32**, **VexRiscv** and **Neorv32** are all RISC-V cores that fit comfortably on a mid-range FPGA and run a real toolchain, meaning you can compile C for them with standard GCC.
@@ -114,6 +119,7 @@ The honest summary: a soft core is excellent when you need a little sequencing n
 ## Partitioning a System
 
 <InArticleAd />
+
 
 Take a concrete example: **closed-loop control of four brushless motors**, with a web interface for monitoring and tuning.
 
@@ -142,6 +148,7 @@ This mirrors the reasoning in [local versus cloud control](/education/iot-system
 ## Building the FPGA-to-MCU Link
 
 <InArticleAd />
+
 
 The two chips need to talk. The pattern that works, and that almost every real peripheral uses, is a **register interface**: the FPGA exposes a small bank of addressable registers, and the MCU reads and writes them.
 
@@ -180,49 +187,61 @@ module spi_reg_slave (
     reg [7:0] shift_in;
     reg [7:0] shift_out;
     reg [7:0] cmd;
+    reg [7:0] read_reg;
+    reg [7:0] read_value;
 
+    wire [7:0] rx_byte  = {shift_in[6:0], mosi};   // the byte this clock edge completes
     wire       is_write = cmd[7];
     wire [6:0] addr     = cmd[6:0];
 
     assign miso = shift_out[7];
 
-    // Read the addressed register into the outgoing shifter
+    // Look up the register named by the command byte as its last bit arrives
     always @(*) begin
-        case (addr)
-            7'd0:    shift_out_next = status;
-            7'd1:    shift_out_next = result;
-            7'd2:    shift_out_next = control;
-            7'd3:    shift_out_next = setpoint;
-            default: shift_out_next = 8'h00;
+        case (rx_byte[6:0])
+            7'd0:    read_value = status;
+            7'd1:    read_value = result;
+            7'd2:    read_value = control;
+            7'd3:    read_value = setpoint;
+            default: read_value = 8'h00;
         endcase
     end
-    reg [7:0] shift_out_next;
 
+    // Rising edge of sclk: sample mosi (SPI mode 0)
     always @(posedge sclk or posedge cs_n) begin
         if (cs_n) begin
             bit_cnt <= 0;
         end else begin
-            shift_in <= {shift_in[6:0], mosi};
+            shift_in <= rx_byte;
             bit_cnt  <= bit_cnt + 1'b1;
 
             if (bit_cnt == 5'd7) begin
-                cmd       <= {shift_in[6:0], mosi};   // first byte complete
-                shift_out <= shift_out_next;          // present the read value
+                cmd      <= rx_byte;                  // first byte complete
+                read_reg <= read_value;               // capture the addressed register
             end
 
             if (bit_cnt == 5'd15) begin               // second byte complete
                 if (is_write) begin
                     case (addr)
-                        7'd2: control  <= {shift_in[6:0], mosi};
-                        7'd3: setpoint <= {shift_in[6:0], mosi};
+                        7'd2: control  <= rx_byte;
+                        7'd3: setpoint <= rx_byte;
                         default: ;                    // reads and unknown addresses do nothing
                     endcase
                 end
             end
         end
     end
+
+    // Falling edge of sclk: change miso, so it is stable at the next rising edge
+    always @(negedge sclk or posedge cs_n) begin
+        if (cs_n)                 shift_out <= 8'h00;
+        else if (bit_cnt == 5'd8) shift_out <= read_reg;              // second byte starts
+        else                      shift_out <= {shift_out[6:0], 1'b0};
+    end
 endmodule
 ```
+
+The read value is loaded and shifted on the **falling** edge of `sclk`, so `miso` is stable when the master samples it on the next rising edge. That is SPI mode 0, the same convention as the master in Lesson 5.
 
 Two things to note honestly about this block.
 
@@ -267,6 +286,7 @@ The interface between two chips is where integration bugs hide, so make the hand
 
 <InArticleAd />
 
+
 This section exists because the failure mode of a course like this one is enthusiasm.
 
 An FPGA is the wrong choice when:
@@ -282,6 +302,7 @@ The corresponding test for when it **is** right: can you name the specific requi
 ## Application Questions and Solutions
 
 <InArticleAd />
+
 
 ### Question 1: Should this go on the FPGA or the MCU?
 
@@ -352,6 +373,7 @@ A colleague proposes an FPGA for a datalogger that samples four thermocouples on
 
 <InArticleAd />
 
+
 | Concept | Key Takeaway |
 |---------|--------------|
 | The default | Start with an MCU. Move a function to an FPGA only when you can name what the MCU misses |
@@ -372,6 +394,8 @@ In [Lesson 9: From FPGA to ASIC with Sky130 and LibreLane](/education/fpga-digit
 :::
 
 <FpgaDigitalDesignVerilogComments />
+
+
 
 <InArticleAd />
 <TawkWidget />
