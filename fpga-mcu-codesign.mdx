@@ -279,7 +279,7 @@ void fpga_write(uint8_t addr, uint8_t value) {
 Start every integration by reading a register whose value you know. Put a fixed identifying constant at address 0 and read it first. If it comes back right, your wiring, clock polarity, bit order and framing are all correct, and every later problem is protocol rather than physical. If it comes back wrong, you have learned that before writing anything that could move a motor.
 
 :::tip[Instrument it]
-The interface between two chips is where integration bugs hide, so make the handshake visible. Put a logic analyser across the SPI bus and confirm the MCU command and the FPGA response match your protocol byte for byte. Expose a status register in the FPGA (busy, error, result-ready) that the MCU polls. That same register is a natural telemetry source: the [MCU can stream](/education/iot-systems/) the accelerator throughput or error count onward so the health of the combined system is [visible on a dashboard](https://siliconwit.io), not just on the bench.
+The interface between two chips is where integration bugs hide, so make the handshake visible. Put a logic analyser across the SPI bus and confirm that the MCU command and the FPGA response match your protocol byte for byte. Expose a status register in the FPGA (busy, error, result ready) that the MCU polls, and count errors and throughput there. The MCU can send those counts to any MQTT broker you run, and [siliconwit.io](https://siliconwit.io), our monitoring service, keeps them as a record of how the combined system behaves in the field, not only on the bench.
 :::
 
 ## When an FPGA Is the Wrong Answer

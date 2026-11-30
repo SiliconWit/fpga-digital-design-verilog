@@ -522,7 +522,7 @@ tool about the clock. The `--freq` option on the nextpnr command line declares t
 is faster than you declared, the report is meaningless.
 
 :::tip[Instrument it]
-Once a design runs on the board, the fastest way to see what it is really doing is to bring internal signals out to spare pins and watch them on a logic analyser. A low-cost USB analyser such as a Saleae clone, or a scope on a single pin, confirms your counter increments at the rate you expect and that the debounced button is clean. When a project grows past the bench, an [ESP32 or STM32](/education/sensor-actuator-interfacing-stm32/) can read a status line from the FPGA and [stream](/education/iot-systems/) uptime or error counts to a live dashboard, so a deployed board can [report](https://siliconwit.io) that it is still healthy.
+Once a design runs on the board, the fastest way to see what it really does is to bring internal signals to spare pins and watch them on a logic analyser. A low-cost USB analyser, or a scope on a single pin, confirms that your counter increments at the expected rate and that the debounced button is clean. On a board that will run unattended, add a heartbeat output and an error counter that a microcontroller such as an ESP32 can read. Any MQTT broker you run can then show that the board is alive; [siliconwit.io](https://siliconwit.io), our monitoring service, keeps that record and alerts when the heartbeat stops.
 :::
 
 ## Application Questions and Solutions

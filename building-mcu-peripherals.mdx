@@ -422,7 +422,7 @@ And the reason an FPGA is worth this trouble: **you can have as many as you like
 You can also build the peripheral nobody sells. A nine-bit UART, a protocol with an unusual frame, a PWM at a frequency no prescaler divides to. That freedom is the actual argument for the whole approach.
 
 :::tip[Instrument it]
-A UART or SPI block is exactly where a logic analyser earns its place. Capture the TX line while sending a known byte and confirm the start bit, bit order, and stop bit match your baud rate, this is the fastest way to catch an off-by-one in the bit timing. The same FPGA UART can later carry real telemetry: wired to an [ESP32](/education/iot-systems/), a stream of status bytes can be [forwarded to a dashboard and alerted on](https://siliconwit.io) when a value drifts out of range.
+A UART or SPI block is where a logic analyser earns its place. Capture the TX line while sending a known byte such as 0x55, and confirm the start bit, bit order and stop bit match your baud rate; this is the fastest way to catch an off-by-one error in the bit timing. Later the same FPGA UART can carry real status bytes to an ESP32, which sends them to any MQTT broker you run. [siliconwit.io](https://siliconwit.io), our monitoring service, can then keep those values as a record and alert when one drifts out of range.
 :::
 
 ## Application Questions and Solutions

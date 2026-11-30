@@ -309,7 +309,7 @@ WARNING: mini_cpu.v:33: $readmemh(program.hex): Not enough words in the file for
 Note also the watchdog in that testbench, `cycles < 500`. A CPU with a branch bug loops forever, and a bounded testbench fails in a second rather than hanging your terminal. Always bound a test that waits on a condition the design under test controls.
 
 :::tip[Instrument it]
-A CPU you built yourself is the perfect thing to make observable. Bring the program counter and a few control signals out to pins or LEDs so you can literally watch fetch, decode, and execute step through your program, this is the clearest debugging aid you will have. Driven slowly from a button, single-stepping the clock turns the abstract cycle into something you can see. The same exposed PC and status lines are what an [external monitor](https://siliconwit.io) would later read to confirm the core is alive and progressing.
+A CPU you built yourself is the ideal thing to make observable. Bring the program counter and a few control signals out to the board LEDs or to spare pins on a low-cost USB logic analyser (an 8-channel 24 MHz unit is enough at slow clocks), and watch fetch, decode and execute step through your program. Drive the clock from a debounced button to single-step, so the abstract cycle becomes something you can see and check against your trace. A deployed design keeps the same idea as a heartbeat line and an error counter that a microcontroller reads; [siliconwit.io](https://siliconwit.io), our monitoring service, can keep that heartbeat as a record and alert when it stops.
 :::
 
 ## Application Questions and Solutions

@@ -351,7 +351,7 @@ Forty bytes through a depth-8 FIFO means the writer filled it and blocked repeat
 Remember, though, what simulation can and cannot tell you here. It confirms the **protocol** is right: pointers, flags, ordering, no loss. It says nothing about metastability, which it does not model. That part rests on the two-flop synchronisers being present and the pointers being Gray coded.
 
 :::tip[Instrument it]
-Clock-domain bugs are intermittent, so reproduce them on purpose before trusting a fix. In simulation, drive the two domains with clocks at awkward, non-integer ratios and run long. On hardware, expose the FIFO full and overflow flags on spare pins and watch them on a logic analyser under load. If the design ships in the field, those same counters (overflow events, dropped samples) are exactly the kind of health metric an [edge node can publish](https://siliconwit.io) so a rare fault is caught in the log rather than in person.
+Clock domain bugs are intermittent, so reproduce them on purpose before trusting a fix. In simulation, drive the two domains with clocks at awkward, non-integer ratios and run long; on hardware, bring the FIFO full and overflow flags to spare pins and watch them on a logic analyser under load. If the design ships, keep counters of overflow events and dropped samples in a status register that a microcontroller reads. Those counts can go to any broker you run; [siliconwit.io](https://siliconwit.io), our monitoring service, keeps them so a rare fault shows in the record instead of on a site visit.
 :::
 
 ## Application Questions and Solutions

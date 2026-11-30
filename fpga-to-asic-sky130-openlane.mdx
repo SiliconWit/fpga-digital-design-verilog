@@ -333,7 +333,7 @@ The open-silicon manufacturing landscape changed substantially in 2025 and is st
 None of that diminishes the exercise. Sky130 remains the best documented open PDK, the flow runs identically whether or not a shuttle is currently taking submissions, and the understanding transfers to any process you later get access to.
 
 :::tip[Instrument it]
-Signoff is itself a measurement discipline: the flow reports timing slack, area, and design-rule violations, and a clean tape-out means reading those numbers honestly rather than forcing the design through. Treat the run summary as your instrument, watch the worst negative slack and the DRC count the way you would watch a sensor reading, and tighten the design until they are in spec. The same mindset of [making a system report its own health](https://siliconwit.io) applies whether the system is a deployed sensor or a chip on its way to a foundry.
+Signoff is itself a measurement discipline: the flow reports timing slack, area and design rule violations, and a clean tape-out means reading those numbers honestly rather than forcing the design through. Treat the run summary as your instrument: track the worst negative slack and the DRC count from run to run, and tighten the design until both are within spec. Build in a few observability features before tape-out, such as a status register and a ring oscillator whose frequency you can measure on the returned chip. The [FPGA and MCU co-design](/education/fpga-digital-design-verilog/fpga-mcu-codesign/) lesson shows how a microcontroller reads such a status register.
 :::
 
 ## Application Questions and Solutions
